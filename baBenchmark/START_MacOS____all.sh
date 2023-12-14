@@ -12,6 +12,12 @@ chmod -R +x "${baseDir}/mac/rrBin/all.app/Contents/MacOS/*"
 chmod -R +x "${baseDir}/mac/rrBin/rrCopy.app/Contents/MacOS/rrCopy"
 
 
+rm -f "${TMPDIR}rrBench-CPUSingle.sh"
+"${baseDir}/mac/rrBin/all.app/Contents/MacOS/baConvertEnvFile"  "${baseDir}/test-CPU_singleCore.rrEnv" "${TMPDIR}rrBench-CPUSingle.sh" -shebang -zsh
+source  "${TMPDIR}rrBench-CPUSingle.sh"
+rm -f "${TMPDIR}rrBench-CPUSingle.sh"
+
+
 rm -f "${TMPDIR}rrBench-CPU.sh"
 "${baseDir}/mac/rrBin/all.app/Contents/MacOS/baConvertEnvFile"  "${baseDir}/test-CPU.rrEnv" "${TMPDIR}rrBench-CPU.sh" -shebang -zsh
 source  "${TMPDIR}rrBench-CPU.sh"

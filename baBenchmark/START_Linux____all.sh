@@ -12,6 +12,11 @@ export AppendHostName="$3"
 chmod +x -R "${baseDir}/lnx/rrBin"
 
 
+rm -f /tmp/rrBench-CPUSingle.sh
+"${baseDir}/lnx/rrBin/baConvertEnvFile"  "${baseDir}/test-CPU_singleCore.rrEnv" "/tmp/rrBench-CPUSingle.sh" -shebang -bash
+source  /tmp/rrBench-CPUSingle.sh
+rm -f /tmp/rrBench-CPUSingle.sh
+
 rm -f /tmp/rrBench-CPU.sh
 "${baseDir}/lnx/rrBin/baConvertEnvFile"  "${baseDir}/test-CPU.rrEnv" "/tmp/rrBench-CPU.sh" -shebang -bash
 source  /tmp/rrBench-CPU.sh
