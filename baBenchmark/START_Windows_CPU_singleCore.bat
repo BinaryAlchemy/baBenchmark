@@ -7,7 +7,7 @@ set "PrependHostName=%2"
 set "AppendHostName=%3"
 
 echo %time%
-"%baseDir%win\rrBin\baConvertEnvFile.exe"  "%baseDir%test-CPU_singleCore.rrEnv" "%TEMP%\rrBench-CPUSingle.bat"
+"%baseDir%win\rrBin\baConvertEnvFile.exe"  "%baseDir%test-CPU_singleCore.rrEnv" "%TEMP%\rrBench-CPUSingle.bat" -noPipeEcho
 call  %TEMP%\rrBench-CPUSingle.bat
 echo %time%
 del %TEMP%\rrBench-CPUSingle.bat

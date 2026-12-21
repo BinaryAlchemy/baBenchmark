@@ -7,7 +7,7 @@ set "PrependHostName=%2"
 set "AppendHostName=%3"
 
 echo %time%
-"%baseDir%win\rrBin\baConvertEnvFile.exe"  "%baseDir%extractOnly.rrEnv" "%TEMP%\extractOnly.bat"
+"%baseDir%win\rrBin\baConvertEnvFile.exe"  "%baseDir%extractOnly.rrEnv" "%TEMP%\extractOnly.bat" -noPipeEcho
 call  %TEMP%\extractOnly.bat
 echo %time%
 del %TEMP%\extractOnly.bat
