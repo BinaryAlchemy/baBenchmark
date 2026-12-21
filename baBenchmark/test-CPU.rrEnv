@@ -11,7 +11,9 @@
 #
 # Note that accessing a fileserver path via IP is possible on Windows only.
 
-BenchmarkVersion=01.01
+BenchmarkVersion=02.01
+CleanUp= TRUE
+#CleanUp= FALSE
 
 [If] <RandStr>  [==] 
     RandStr= [RandomStr3]
@@ -32,7 +34,7 @@ HostName = [host]
 [EndIf]
 
 
-AppendRandom= FALSE
+AppendRandom= TRUE
 [If] <AppendRandomName>  [==] FALSE
     AppendRandom= FALSE
 [EndIf]
@@ -68,12 +70,9 @@ tempOut= <LocalTemp>/out
 
 #env name must be rrBin for .rrEnv command [copy] 
 rrBin=<binRoot>/rrBin/
+[DelFolder]  <tempOut>
+[DelFolder]  <LocalTemp>
 
-[If] <rrExeOS>  [==] mac
-    RR_APP=<rrBin>all.app/Contents/MacOS/
-[Else]
-    RR_APP=<rrBin>
-[EndIf]
 
 [CreateFolder] <Base_Dir>_results/log
 [CreateFolder] <tempOut>
@@ -82,13 +81,12 @@ rrBin=<binRoot>/rrBin/
 dataDirSource= <Base_Dir>data
 dataDir= <LocalTemp>/data
 
-echo [EchoCurrentTime]
+echo [CurrentTime]
 echo Writing results to <resultCSV>
 echo Writing logfile to <resultLog>
 echo baBenchmarkVersion: <BenchmarkVersion>   >> <resultLog> 2>&1
 
-#not required, but in case something fails, then the result file matches all .csv files generated
-[copy] KeepExisting <dataDir>/empty_CPU.csv   =>   <resultCSV>
+[copy] KeepExisting <dataDirSource>/empty_CPU.csv   =>   <resultCSV>
 
 
 echo ------------------------- START--------------------------------   
@@ -97,13 +95,13 @@ echo ------------------------- START--------------------------------   > <result
 
 #linux does not support an exit core bigger than 255. So we have to split the time value.
 
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b1 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b1 >> <resultLog> 2>&1
 startTime1= [ExitCode]
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b2 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b2 >> <resultLog> 2>&1
 startTime2= [ExitCode]
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b3 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b3 >> <resultLog> 2>&1
 startTime3= [ExitCode]
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b4 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b4 >> <resultLog> 2>&1
 startTime4= [ExitCode]
 
 
@@ -114,41 +112,44 @@ testCount = 7
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 echo CPU  rrTestMachine... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrTestMachine -no_save -no_minus"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "OS=OS type:  ';;' " "OSver=OS_Info:  ';;' " "VM=VM host:  ';;'" "VM_hardware=VM hardware:  ';;'"  "VM_region=VM region:  ';;'"  "Ver=<BenchmarkVersion>"  "StartDate=[dateMonth]" "StartTime=[creationTime]" >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<MacAppBundle \"<rrBin>rrTestMachine\"> -no_save -no_minus"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "OS=OS type:  ';;' " "OSver=OS_Info:  ';;' " "VM=VM host:  ';;'" "VM_hardware=VM hardware:  ';;'"  "VM_region=VM region:  ';;'"  "Ver=<BenchmarkVersion>"  "StartDate=[dateMonth]" "StartTime=[creationTime]" >> <resultLog> 2>&1
 
 
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 echo CPU rrClientCoresUsed... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 rrClientCoresUsed=<rrClientCoresUsed>
-[Exec] "<RR_APP>rrParseOutput" "<rrBin>/echo_cores.allos"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "CoresRRClient=rrClient cores;;"  >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>echo_cores.allos"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "CoresRRClient=rrClient cores;;"  >> <resultLog> 2>&1
 
 
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 echo CPU  baCPUInfo... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>baCPUInfo"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "Cores=CPU Core Count:;;" "CoresHW=CPU Core Count (HW):;;"  "CPU=CPU:;;" "RAM=RAM  GB:;;"  "RAM Mhz=RAM  Mhz:;;"   >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>baCPUInfo"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "Cores=CPU Core Count:;;" "CoresHW=CPU Core Count (HW):;;"  "CPU=CPU:;;" "RAM=RAM  GB:;;"  "RAM Mhz=RAM  Mhz:;;"   >> <resultLog> 2>&1
 
 
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-echo [EchoCurrentTime]
+echo [CurrentTime]
 echo CPU 1/<testCount> rrTest_CpuBenchmark ... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrTest_CpuBenchmark All exitCodeThreshold 200" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal -forwardExitCode "Workstation,Unique=<HostName>" "rrPS,NumberP=PS_Result:;;"  "rrPS core,NumberP=Average per core:;;PS" "CPUps=[MaxCPU]" "avCPUps=[AvrgCPU]"  "rrTime,Number=Time_Exec:;;sec"  "GhzCur,Number=CPU MHz summed (measured current, HT adjusted):;;"  "GhzCal,Number=CPU MHz summed (calculated per Core, HT adjusted):;;" >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<MacAppBundle \"<rrBin>rrTest_CpuBenchmark\">  All exitCodeThreshold 200" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal -forwardExitCode "Workstation,Unique=<HostName>" "rrPS,NumberP=PS_Result:;;"  "rrPS core,NumberP=Average per core:;;PS" "CPUps=[MaxCPU]" "avCPUps=[AvrgCPU]"  "rrTime,Number=Time_Exec:;;sec"  "GhzCur,Number=CPU MHz summed (measured current, HT adjusted):;;"  "GhzCal,Number=CPU MHz summed (calculated per Core, HT adjusted):;;" >> <resultLog> 2>&1
 speedIdx= [ExitCode]
 echo speedIdx is <speedIdx> >> <resultLog> 2>&1
 
 
 [copy] SyncCreateDir <dataDirSource>   =>   <dataDir>
-[Exec] <RR_APP>rrCompress  -d -7z <binRoot>/arnold.01.7z <LocalTemp>
-[Exec] <RR_APP>rrCompress  -d -7z <binRoot>/blender.01.7z <LocalTemp>
-[Exec] <RR_APP>rrCompress  -d -7z <dataDir>/arnold_ass.01.7z <dataDir>
-[Exec] <RR_APP>rrCompress  -d -7z <dataDir>/blender_main.01.7z <dataDir>
+[Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/arnold.01.7z <LocalTemp>
+[Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/blender.01.7z <LocalTemp>
+[Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <dataDir>/arnold_ass.01.7z <dataDir>
+[Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <dataDir>/blender_main.01.7z <dataDir>
+[If] <rrExeOS>  [!=] win
+    [Exec] chmod a+rw -R <LocalTemp>
+[EndIf]
 [If] <rrExeOS>  [==] win
-    [copy] SyncCreate <RR_APP>msvcp140.dll   =>   <LocalTemp>/arnold/bin
-    [copy] SyncCreate <RR_APP>msvcp140_1.dll  =>   <LocalTemp>/arnold/bin
-    [copy] SyncCreate <RR_APP>vcruntime140.dll   =>   <LocalTemp>/arnold/bin
-    [copy] SyncCreate <RR_APP>vcruntime140_1.dll   =>   <LocalTemp>/arnold/bin
+    [copy] SyncCreate <rrBin>msvcp140.dll   =>   <LocalTemp>/arnold/bin
+    [copy] SyncCreate <rrBin>msvcp140_1.dll  =>   <LocalTemp>/arnold/bin
+    [copy] SyncCreate <rrBin>vcruntime140.dll   =>   <LocalTemp>/arnold/bin
+    [copy] SyncCreate <rrBin>vcruntime140_1.dll   =>   <LocalTemp>/arnold/bin
 [EndIf]
 
 [If] <rrExeOS>  [==] mac
@@ -176,52 +177,56 @@ ARNOLD_ADP_OPTIN=      0
     echo SLOW MACHINE TEST >> <resultLog> 2>&1
 
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo CPU 2/<testCount> Blender... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rAA 0.35 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "Blender=[ExecutionTimeSec_Invert4x]" "BlenderTime,NumberTime4x=Time: ;;(" "Blender_Cpu=[MaxCPU]" "Blender_avCpu=[AvrgCPU]"  "Blender_ver=Blender version:;;"  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rAA 0.35 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "Blender=[ExecutionTimeSec_Invert4x]" "BlenderTime,NumberTime4x=Time: ;;(" "Blender_Cpu=[MaxCPU]" "Blender_avCpu=[AvrgCPU]"  "Blender_ver=Blender version:;;"  >> <resultLog> 2>&1
 
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo CPU 3/<testCount> Arnold Village... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_village.ass  -o <tempOut>/arnold_village.exr     -l <Arnold_Dir>/bin -dw -dp -as 7 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldV=[ExecutionTimeSec_Invert4x]" "ArnoldVTime,NumberTime4x=render done in;;"  "Arnold_Cpu=[MaxCPU]"  "Arnold_avCpu=[AvrgCPU]" "Arnold_ver=Arnold;;["  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_village.ass  -o <tempOut>/arnold_village.exr     -l <Arnold_Dir>/bin -dw -dp -as 7 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldV=[ExecutionTimeSec_Invert4x]" "ArnoldVTime,NumberTime4x=render done in;;"  "Arnold_Cpu=[MaxCPU]"  "Arnold_avCpu=[AvrgCPU]" "Arnold_ver=Arnold;;["  >> <resultLog> 2>&1
 
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo CPU 4/<testCount> Arnold Fish... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_fish.ass     -o <tempOut>/arnold_fish.exr -l <Arnold_Dir>/bin -dw -dp -as 8 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldF=[ExecutionTimeSec_Invert4x]" "ArnoldFTime,NumberTime4x=render done in;;" "Arnold_CpuF=[MaxCPU]"  "Arnold_avCpuF=[AvrgCPU]"  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_fish.ass     -o <tempOut>/arnold_fish.exr -l <Arnold_Dir>/bin -dw -dp -as 8 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldF=[ExecutionTimeSec_Invert4x]" "ArnoldFTime,NumberTime4x=render done in;;" "Arnold_CpuF=[MaxCPU]"  "Arnold_avCpuF=[AvrgCPU]"  >> <resultLog> 2>&1
 [Else]
     echo FAST MACHINE TEST >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo CPU 2/<testCount> Blender... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rAA 1.4 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "Blender=[ExecutionTimeSec_Invert]" "BlenderTime,NumberTime=Time: ;;(" "Blender_Cpu=[MaxCPU]" "Blender_avCpu=[AvrgCPU]"  "Blender_ver=Blender version:;;"  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rAA 1.4 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "Blender=[ExecutionTimeSec_Invert]" "BlenderTime,NumberTime=Time: ;;(" "Blender_Cpu=[MaxCPU]" "Blender_avCpu=[AvrgCPU]"  "Blender_ver=Blender version:;;"  >> <resultLog> 2>&1
 
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo CPU 3/<testCount> Arnold Village... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 
-    [Exec] "<RR_APP>rrParseOutput" "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_village.ass  -o <tempOut>/arnold_village.exr     -l <Arnold_Dir>/bin -dw -dp -as 14 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldV=[ExecutionTimeSec_Invert]" "ArnoldVTime,NumberTime=render done in;;"  "Arnold_Cpu=[MaxCPU]"  "Arnold_avCpu=[AvrgCPU]" "Arnold_ver=Arnold;;["  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_village.ass  -o <tempOut>/arnold_village.exr     -l <Arnold_Dir>/bin -dw -dp -as 14 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldV=[ExecutionTimeSec_Invert]" "ArnoldVTime,NumberTime=render done in;;"  "Arnold_Cpu=[MaxCPU]"  "Arnold_avCpu=[AvrgCPU]" "Arnold_ver=Arnold;;["  >> <resultLog> 2>&1
 
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo CPU 4/<testCount> Arnold Fish... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_fish.ass     -o <tempOut>/arnold_fish.exr -l <Arnold_Dir>/bin -dw -dp -as 16 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldF=[ExecutionTimeSec_Invert]" "ArnoldFTime,NumberTime=render done in;;" "Arnold_CpuF=[MaxCPU]"  "Arnold_avCpuF=[AvrgCPU]"  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<Arnold_Dir>/bin/kick -i <dataDir>/arnold_fish.ass     -o <tempOut>/arnold_fish.exr -l <Arnold_Dir>/bin -dw -dp -as 16 -nstdin -v 2"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "ArnoldF=[ExecutionTimeSec_Invert]" "ArnoldFTime,NumberTime=render done in;;" "Arnold_CpuF=[MaxCPU]"  "Arnold_avCpuF=[AvrgCPU]"  >> <resultLog> 2>&1
 [EndIf]
 
 #apps and data is  not required any more. VRay and CineBench require space now
-[DelFolder]  <LocalTemp>/Blender.app
-[DelFolder]  <LocalTemp>/blender
-[DelFolder]  <Arnold_Dir>
-[DelFolder]  <dataDir>
+[If] <CleanUp>  [==] TRUE
+    [DelFolder]  <LocalTemp>/Blender.app
+    [DelFolder]  <LocalTemp>/blender
+    [DelFolder]  <Arnold_Dir>
+    [DelFolder]  <dataDir>
+[EndIf]
 
-
-[Exec] <RR_APP>rrCompress  -d -7z <binRoot>/vray.01.7z <LocalTemp>
+[Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/vray.01.7z <LocalTemp>
+[If] <rrExeOS>  [!=] win
+    [Exec] chmod a+rw -R <LocalTemp>
+[EndIf]
 
 [If] <rrExeOS>  [==] win
     #we have to do this to be able to use the Intel Performance Cores on Windows 10 for rendering
@@ -244,53 +249,63 @@ ARNOLD_ADP_OPTIN=      0
 
 
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-echo [EchoCurrentTime]
+echo [CurrentTime]
 echo CPU 5/<testCount> VRay... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-[Exec] "<RR_APP>rrParseOutput" "<LocalTemp>/vray/vray_test.allos"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "VRay,Number=score:;;vsamples" "VRay_CPU=[MaxCPU]" "VRay_avCpu=[AvrgCPU]" "VRay_ver=] V-Ray Benchmark;;["  >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<LocalTemp>/vray/vray_test.allos"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "VRay,Number=score:;;vsamples" "VRay_CPU=[MaxCPU]" "VRay_avCpu=[AvrgCPU]" "VRay_ver=] V-Ray Benchmark;;["  >> <resultLog> 2>&1
 
 
-[Exec] <RR_APP>rrCompress  -d -7z <binRoot>/CinebenchR23.01.7z <LocalTemp>
+[If] <rrExeOS>  [!=] lx
+    [Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/CinebenchR23.01.7z <LocalTemp>
+    [If] <rrExeOS>  [!=] win
+        [Exec] chmod a+rw -R <LocalTemp>
+    [EndIf]
+[EndIf]
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-echo [EchoCurrentTime]
+echo [CurrentTime]
 echo CPU 6/<testCount> C4D/CineBench... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 [If] <rrExeOS>  [==] win
     [If] <rrClientRunMode>  [==] service
         echo Can not run C4D/CineBench UI within background service 
-        [Exec] "<RR_APP>rrParseOutput" "<rrBin>/echo_cores.allos"  table "<resultCSV>" "Workstation,Unique=<HostName>" "C4D=0"  "C4D_Cpu=0"  "C4D_avCpu=0"  "C4D_ver=NoSrv"  >> <resultLog> 2>&1
+        [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>echo_cores.allos"  table "<resultCSV>" "Workstation,Unique=<HostName>" "C4D=0"  "C4D_Cpu=0"  "C4D_avCpu=0"  "C4D_ver=NoSrv"  >> <resultLog> 2>&1
     [Else]
-        [Exec] "<RR_APP>rrParseOutput" "<LocalTemp>/CinebenchR23/Cinebench.exe g_CinebenchCpuXTest=true g_CinebenchMinimumTestDuration=250"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "C4D,NumberP=CB;;("  "C4D_Cpu=[MaxCPU]"  "C4D_avCpu=[AvrgCPU]" "C4D_ver=Version / Build        :;;/"  >> <resultLog> 2>&1
+        [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<LocalTemp>/CinebenchR23/Cinebench.exe g_CinebenchCpuXTest=true g_CinebenchMinimumTestDuration=250"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "C4D,NumberP=CB;;("  "C4D_Cpu=[MaxCPU]"  "C4D_avCpu=[AvrgCPU]" "C4D_ver=Version / Build        :;;/"  >> <resultLog> 2>&1
     [EndIf]
 [EndIf]
 [If] <rrExeOS>  [==] mac
     [Exec] chmod +x <LocalTemp>/Cinebench.app/Contents/MacOS/Cinebench
-    [Exec] "<RR_APP>rrParseOutput" "<LocalTemp>/Cinebench.app/Contents/MacOS/Cinebench g_CinebenchCpuXTest=true g_CinebenchMinimumTestDuration=250"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "C4D,NumberP=CB;;("  "C4D_Cpu=[MaxCPU]"  "C4D_avCpu=[AvrgCPU]" "C4D_ver=Version / Build        :;;/" >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<LocalTemp>/Cinebench.app/Contents/MacOS/Cinebench g_CinebenchCpuXTest=true g_CinebenchMinimumTestDuration=250"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "C4D,NumberP=CB;;("  "C4D_Cpu=[MaxCPU]"  "C4D_avCpu=[AvrgCPU]" "C4D_ver=Version / Build        :;;/" >> <resultLog> 2>&1
 [EndIf]
 [If] <rrExeOS>  [==] lx
     #just execute anything and add 0 values to the table
-    [Exec] "<RR_APP>rrParseOutput" "<rrBin>/echo_cores.allos"  table "<resultCSV>" "Workstation,Unique=<HostName>" "C4D=0"  "C4D_Cpu=0"  "C4D_avCpu=0"  "C4D_ver=NoLX"  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>echo_cores.allos"  table "<resultCSV>" "Workstation,Unique=<HostName>" "C4D=0"  "C4D_Cpu=0"  "C4D_avCpu=0"  "C4D_ver=NoLX"  >> <resultLog> 2>&1
 [EndIf]
 
 
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-echo [EchoCurrentTime]
+echo [CurrentTime]
 echo CPU 7/<testCount> rrTest_CpuBenchmark... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrTest_CpuBenchmark All" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "rrPS2,NumberP=PS_Result:;;" "GhzCur2,Number=CPU MHz summed (measured current, HT adjusted):;;"  >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<MacAppBundle \"<rrBin>rrTest_CpuBenchmark\">  All" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "rrPS2,NumberP=PS_Result:;;" "GhzCur2,Number=CPU MHz summed (measured current, HT adjusted):;;"  >> <resultLog> 2>&1
 
 
 
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrTest_TerminalTimer <startTime1> <startTime2> <startTime3> <startTime4>" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "RunTime=Difference:;;" "RunTimeSec,Number=Difference seconds:;;"  >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>rrTest_TerminalTimer <startTime1> <startTime2> <startTime3> <startTime4>" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "RunTime=Difference:;;" "RunTimeSec,Number=Difference seconds:;;"  >> <resultLog> 2>&1
 
 
+[If] <CleanUp>  [==] TRUE
+    echo cleaning up...
+    [DelFolder]  <LocalTemp>
+[Else]    
+    [If] <rrExeOS>  [!=] win
+        [Exec] chmod a+rw -R <LocalTemp>
+    [EndIf]
+[EndIf]
 
-echo cleaning up...
-[DelFolder]  <tempOut>
-[DelFolder]  <LocalTemp>
 
 echo ------------------------- DONE --------------------------------   >> <resultLog> 2>&1
 echo ------------------------- DONE --------------------------------   >> <resultLog> 2>&1

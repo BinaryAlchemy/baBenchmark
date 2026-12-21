@@ -72,12 +72,9 @@ tempOut= <LocalTemp>/outG
 
 #env name must be rrBin for .rrEnv command [copy] 
 rrBin=<binRoot>/rrBin/
+[DelFolder]  <tempOut>
+[DelFolder]  <LocalTemp>
 
-[If] <rrExeOS>  [==] mac
-    RR_APP=<rrBin>all.app/Contents/MacOS/
-[Else]
-    RR_APP=<rrBin>
-[EndIf]
 
 [CreateFolder] <Base_Dir>_results/log
 [CreateFolder] <tempOut>
@@ -86,30 +83,28 @@ rrBin=<binRoot>/rrBin/
 dataDirSource= <Base_Dir>data
 dataDir= <LocalTemp>/data
 
-echo [EchoCurrentTime]
+echo [CurrentTime]
 
 echo Writing results to <resultCSV>
 echo Writing logfile to <resultLog>
 echo baBenchmarkVersion: <BenchmarkVersion>   >> <resultLog> 2>&1
 
-#not required, but in case something fails, then the result file matches all .csv files generated
-[copy] KeepExisting <dataDir>/empty_gpu.csv   =>   <resultCSV>
+[copy] KeepExisting <dataDirSource>/empty_gpu.csv   =>   <resultCSV>
 
 echo ######################### START ##################################################  
 echo ------------------------- START --------------------------------------------------   > <resultLog> 2>&1
 
 #linux does not support an exit core bigger than 255. So we have to split the time value.
 
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b1 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b1 >> <resultLog> 2>&1
 startTime1= [ExitCode]
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b2 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b2 >> <resultLog> 2>&1
 startTime2= [ExitCode]
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b3 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b3 >> <resultLog> 2>&1
 startTime3= [ExitCode]
-[Exec] "<RR_APP>rrTest_TerminalTimer" -b4 >> <resultLog> 2>&1
+[Exec] "<rrBin>rrTest_TerminalTimer" -b4 >> <resultLog> 2>&1
 startTime4= [ExitCode]
 
-[copy] SyncCreateDir <dataDirSource>   =>   <dataDir>
 
 
 testCount = 9
@@ -122,7 +117,7 @@ echo ---------------------------------------------------------------------------
 echo gpu rrTestMachine... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrTestMachine -no_save -no_minus"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "OS=OS type:  ';;' " "OSver=OS_Info:  ';;' " "VM=VM host:  ';;'" "VM_hardware=VM hardware:  ';;'"  "VM_region=VM region:  ';;'"  "VerG=<BenchmarkVersion>"  "StartDate=[dateMonth]" "StartTime=[creationTime]" >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<MacAppBundle \"<rrBin>rrTestMachine\"> -no_save -no_minus"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "OS=OS type:  ';;' " "OSver=OS_Info:  ';;' " "VM=VM host:  ';;'" "VM_hardware=VM hardware:  ';;'"  "VM_region=VM region:  ';;'"  "VerG=<BenchmarkVersion>"  "StartDate=[dateMonth]" "StartTime=[creationTime]" >> <resultLog> 2>&1
 
 
 
@@ -133,7 +128,7 @@ echo ---------------------------------------------------------------------------
 echo gpu rrClientCoresUsed... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 rrClientCoresUsed=<rrClientCoresUsed>
-[Exec] "<RR_APP>rrParseOutput" "<rrBin>/echo_cores.allos"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "CoresRRClient=rrClient cores;;"  >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>echo_cores.allos"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "CoresRRClient=rrClient cores;;"  >> <resultLog> 2>&1
 
 
 echo ########################################################################### 
@@ -142,18 +137,18 @@ echo ###########################################################################
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 echo gpu baCPUInfo... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>baCPUInfo"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "Cores=CPU Core Count:;;" "CoresHW=CPU Core Count (HW):;;"  "CPU=CPU:;;" "RAM=RAM  GB:;;"   >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>baCPUInfo"  table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "Cores=CPU Core Count:;;" "CoresHW=CPU Core Count (HW):;;"  "CPU=CPU:;;" "RAM=RAM  GB:;;"   >> <resultLog> 2>&1
 
 
 
 hasNvidia= 0
-[Exec] "<RR_APP>rrGpuInfo" -queryNvCuda
+[Exec] <MacAppBundle "<rrBin>rrGpuInfo">  -queryNvCuda
 hasNvidia= [ExitCode]
 echo hasNvidia is <hasNvidia> >> <resultLog> 2>&1
 
 
 hasNvidiaOptix= 0
-[Exec] "<RR_APP>rrGpuInfo" -queryNvOptix
+[Exec] <MacAppBundle "<rrBin>rrGpuInfo"> -queryNvOptix
 hasNvidiaOptix= [ExitCode]
 echo hasNvidiaOptix is <hasNvidiaOptix> >> <resultLog> 2>&1
 
@@ -167,7 +162,7 @@ echo hasNvidiaOptix is <hasNvidiaOptix> >> <resultLog> 2>&1
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
         echo gpu rrGpuBench... >> <resultLog> 2>&1
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        [Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrGpuBench --"  table "<resultCSV>" -showCmdOutput -csv_EN  -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "rrGPS,NumberP=(GPS):;;GCalcs"    >> <resultLog> 2>&1
+        [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<MacAppBundle \"<rrBin>rrGpuBench\">  --"  table "<resultCSV>" -showCmdOutput -csv_EN  -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "rrGPS,NumberP=(GPS):;;GCalcs"    >> <resultLog> 2>&1
 
     [EndIf]
 [EndIf]
@@ -180,29 +175,25 @@ echo ---------------------------------------------------------------------------
 echo gpu rrGpuInfo... >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 
-[If] <hasNvidia> [==] 1
-
-    [Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrGpuInfo -v -bench -single"  table "<resultCSV>" -showCmdOutput -csv_EN  -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "rrGPSnewCL,NumberP=#0 : Speed:;;GPS"  "rrGPSnewCuda,NumberP=#0 : SpeedCUDA:;;GPS"   >> <resultLog> 2>&1
-[Else]
-
-    [Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrGpuInfo -v -bench -single"  table "<resultCSV>" -showCmdOutput -csv_EN  -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "rrGPSnewCL,NumberP=#0 : Speed:;;GPS"    >> <resultLog> 2>&1
-
-
-[EndIf]
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<MacAppBundle \"<rrBin>rrGpuInfo\">  -v -bench -single"  table "<resultCSV>" -showCmdOutput -csv_EN  -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "rrGPSnewCL,NumberP=#0 : Speed:;;GPS"    >> <resultLog> 2>&1
 
 
 
 echo ########################################################################### 
-echo [EchoCurrentTime]
+echo [CurrentTime]
 echo HARDWARE TEST 
 echo ########################################################################### 
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-echo [EchoCurrentTime] >> <resultLog> 2>&1
+echo [CurrentTime] >> <resultLog> 2>&1
 echo HARDWARE TEST >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 
-[Exec] <RR_APP>rrCompress  -d -7z <binRoot>/blender.01.7z <LocalTemp>
-[Exec] <RR_APP>rrCompress  -d -7z <dataDir>/blender_main.01.7z <dataDir>
+[copy] SyncCreateDir <dataDirSource>   =>   <dataDir>
+[Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/blender.01.7z <LocalTemp>
+[Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <dataDir>/blender_main.01.7z <dataDir>
+[If] <rrExeOS>  [!=] win
+    [Exec] chmod a+rw -R <LocalTemp>
+[EndIf]
 
 [If] <rrExeOS>  [==] mac
     BLENDER_APP= <LocalTemp>/Blender.app/Contents/MacOS/Blender
@@ -215,8 +206,13 @@ echo ---------------------------------------------------------------------------
 [EndIf]
 
 
-#speed test
-[Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU                       -rAA 0.05 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" find GPU -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal -returnTimeExitCode >> <resultLog> 2>&1
+echo tiny speed test...
+
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<MacAppBundle \"<rrBin>rrGpuInfo\">  -v -benchShort -single -returnGPS"  table "<resultCSV>" -showCmdOutput -csv_EN  -ErrorLogfile  "<resultErrorLog>" "Workstation,Unique=<HostName>" "rrGPSnewCL,NumberP=#0 : Speed:;;GPS"    >> <resultLog> 2>&1
+speedIdx= [ExitCode]
+echo speedIdx is <speedIdx> >> <resultLog> 2>&1
+
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU                       -rAA 0.05 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" find GPU -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal -returnTimeExitCode >> <resultLog> 2>&1
 speedIdx= [ExitCode]
 echo speedIdx is <speedIdx> >> <resultLog> 2>&1
 
@@ -225,46 +221,46 @@ echo speedIdx is <speedIdx> >> <resultLog> 2>&1
     echo SLOW MACHINE TEST >> <resultLog> 2>&1
 
     echo ########################################################################### 
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 1/<testCount> Blender... >
     echo ########################################################################### 
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime] >> <resultLog> 2>&1
+    echo [CurrentTime] >> <resultLog> 2>&1
     echo gpu 1/<testCount> Blender... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU                           -rAA 1.05 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderGPU=[ExecutionTimeSec_Invert4x]" "BlenderGPU_time,NumberTime4x=Time: ;;("  "BlenderGPU_ver=Blender version:;;" >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU                           -rAA 1.05 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderGPU=[ExecutionTimeSec_Invert4x]" "BlenderGPU_time,NumberTime4x=Time: ;;("  "BlenderGPU_ver=Blender version:;;" >> <resultLog> 2>&1
 
     echo ########################################################################### 
-    echo [EchoCurrentTime] 
+    echo [CurrentTime] 
     echo gpu 2/<testCount> Blender...
     echo ########################################################################### 
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime] >> <resultLog> 2>&1
+    echo [CurrentTime] >> <resultLog> 2>&1
     echo gpu 2/<testCount> Blender... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU  -rGPU_CPU                -rAA 1.05 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderXPU=[ExecutionTimeSec_Invert4x]" "BlenderXPU_Time,NumberTime4x=Time: ;;(" "BlenderXPU_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU  -rGPU_CPU                -rAA 1.05 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderXPU=[ExecutionTimeSec_Invert4x]" "BlenderXPU_Time,NumberTime4x=Time: ;;(" "BlenderXPU_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
 
 
     [If] <hasNvidiaOptix> [==] 1
         echo ########################################################################### 
-        echo [EchoCurrentTime] 
+        echo [CurrentTime] 
         echo gpu 3/<testCount> Blender... 
         echo ########################################################################### 
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        echo [EchoCurrentTime] >> <resultLog> 2>&1
+        echo [CurrentTime] >> <resultLog> 2>&1
         echo gpu 3/<testCount> Blender... >> <resultLog> 2>&1
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix           -rAA 1.05 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderGpuO=[ExecutionTimeSec_Invert4x]" "BlenderGpuO_Time,NumberTime4x=Time: ;;(" >> <resultLog> 2>&1
+        [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix           -rAA 1.05 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderGpuO=[ExecutionTimeSec_Invert4x]" "BlenderGpuO_Time,NumberTime4x=Time: ;;(" >> <resultLog> 2>&1
 
         echo ########################################################################### 
-        echo [EchoCurrentTime]
+        echo [CurrentTime]
         echo gpu 4/<testCount> Blender... 
         echo ########################################################################### 
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        echo [EchoCurrentTime] >> <resultLog> 2>&1
+        echo [CurrentTime] >> <resultLog> 2>&1
         echo gpu 4/<testCount> Blender... >> <resultLog> 2>&1
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix -rGPU_CPU -rAA 1.05 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderXpuO=[ExecutionTimeSec_Invert4x]" "BlenderXpuO_Time,NumberTime4x=Time: ;;(" "BlenderXpuO_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
+        [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix -rGPU_CPU -rAA 1.05 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderXpuO=[ExecutionTimeSec_Invert4x]" "BlenderXpuO_Time,NumberTime4x=Time: ;;(" "BlenderXpuO_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
 
     [EndIf]
 
@@ -273,46 +269,46 @@ echo speedIdx is <speedIdx> >> <resultLog> 2>&1
     echo FAST MACHINE TEST >> <resultLog> 2>&1
     
     echo ###########################################################################
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 1/<testCount> Blender... 
     echo ###########################################################################
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 1/<testCount> Blender... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU                           -rAA 4.2 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderGPU=[ExecutionTimeSec_Invert4x]" "BlenderGPU_time,NumberTime4x=Time: ;;("  "BlenderGPU_ver=Blender version:;;" >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU                           -rAA 4.2 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderGPU=[ExecutionTimeSec_Invert4x]" "BlenderGPU_time,NumberTime4x=Time: ;;("  "BlenderGPU_ver=Blender version:;;" >> <resultLog> 2>&1
 
     echo ###########################################################################
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 2/<testCount> Blender... 
     echo ###########################################################################
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 2/<testCount> Blender... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU  -rGPU_CPU                -rAA 4.2 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderXPU=[ExecutionTimeSec_Invert4x]" "BlenderXPU_Time,NumberTime4x=Time: ;;(" "BlenderXPU_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU  -rGPU_CPU                -rAA 4.2 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "GPU0=Enabling device 0;;" "BlenderXPU=[ExecutionTimeSec_Invert4x]" "BlenderXPU_Time,NumberTime4x=Time: ;;(" "BlenderXPU_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
 
 
     [If] <hasNvidiaOptix> [==] 1
         echo ###########################################################################
-        echo [EchoCurrentTime]
+        echo [CurrentTime]
         echo gpu 3/<testCount> Blender... 
         echo ###########################################################################
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        echo [EchoCurrentTime] >> <resultLog> 2>&1
+        echo [CurrentTime] >> <resultLog> 2>&1
         echo gpu 3/<testCount> Blender... >> <resultLog> 2>&1
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix           -rAA 4.2 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderGpuO=[ExecutionTimeSec_Invert4x]" "BlenderGpuO_Time,NumberTime4x=Time: ;;("  >> <resultLog> 2>&1
+        [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix           -rAA 4.2 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderGpuO=[ExecutionTimeSec_Invert4x]" "BlenderGpuO_Time,NumberTime4x=Time: ;;("  >> <resultLog> 2>&1
 
         echo ###########################################################################
-        echo [EchoCurrentTime]
+        echo [CurrentTime]
         echo gpu 4/<testCount> Blender... 
         echo ###########################################################################
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        echo [EchoCurrentTime] >> <resultLog> 2>&1
+        echo [CurrentTime] >> <resultLog> 2>&1
         echo gpu 4/<testCount> Blender... >> <resultLog> 2>&1
         echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        [Exec] "<RR_APP>rrParseOutput" "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix -rGPU_CPU -rAA 4.2 -rRenderer "Cycles" -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderXpuO=[ExecutionTimeSec_Invert4x]" "BlenderXpuO_Time,NumberTime4x=Time: ;;(" "BlenderXpuO_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
+        [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<BLENDER_APP> -t 0 -b --log-level info -P <dataDir>/kso_blender.py -y --  -rGPU -rGPU_Optix -rGPU_CPU -rAA 4.2 -rRenderer Cycles -rStart 1 -rEnd 1 -rStep 1 -rBlend <dataDir>/main.blend -rOut  <tempOut>/blendTest -f 1" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "BlenderXpuO=[ExecutionTimeSec_Invert4x]" "BlenderXpuO_Time,NumberTime4x=Time: ;;(" "BlenderXpuO_avCpu=[AvrgCPU]" >> <resultLog> 2>&1
 
     [EndIf]
 
@@ -330,27 +326,30 @@ echo speedIdx is <speedIdx> >> <resultLog> 2>&1
 
 [If] <hasNvidia> [==] 1
     echo ###########################################################################
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 5/<testCount> Octane... 
     echo ###########################################################################
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime] >> <resultLog> 2>&1
+    echo [CurrentTime] >> <resultLog> 2>&1
     echo gpu 5/<testCount> Octane... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 
-    [Exec] <RR_APP>rrCompress  -d -7z <binRoot>/octane.01.7z <LocalTemp>
+    [Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/octane.01.7z <LocalTemp>
 
     [If] <rrExeOS>  [==] mac
-        [Exec] <RR_APP>rrCompress  -d -7z <dataDir>/octane_benchmark_data.7z <LocalTemp>/OctaneBench.app/Contents/Resources/
+        [Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <dataDir>/octane_benchmark_data.7z <LocalTemp>/OctaneBench.app/Contents/Resources/
         OCTANE_APP=<LocalTemp>/OctaneBench.app/Contents/MacOS/octane
     [Else]
-        [Exec] <RR_APP>rrCompress  -d -7z <dataDir>/octane_benchmark_data.7z <LocalTemp>/octane/
+        [Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <dataDir>/octane_benchmark_data.7z <LocalTemp>/octane/
         [If] <rrExeOS>  [==] win
             OCTANE_APP=<LocalTemp>/octane/octane-cli.exe
         [Else]
             OCTANE_APP=<LocalTemp>/octane/octane
         [EndIf]
     [EndIf]
+    [If] <rrExeOS>  [!=] win
+        [Exec] chmod a+rw -R <LocalTemp>
+    [EndIf]    
 [EndIf]
 
 #IF/Endif block split for windows as  we want to use the new defined <OCTANE_APP> and we are not running in special terminal mode
@@ -359,7 +358,7 @@ echo speedIdx is <speedIdx> >> <resultLog> 2>&1
         [Exec] chmod +x "<OCTANE_APP>" 
     [EndIf]
 
-    [Exec] "<RR_APP>rrParseOutput" "<OCTANE_APP> --no-gui -g 0" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "OctaneScore,NumberP=score:;;" "Octane_ver=OctaneRender Demo;;(" >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<OCTANE_APP> --no-gui -g 0" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "OctaneScore,NumberP=score:;;" "Octane_ver=OctaneRender Demo;;(" >> <resultLog> 2>&1
 
     [If] <CleanUp>  [==] TRUE
         [DelFolder]  <LocalTemp>/octane
@@ -369,7 +368,11 @@ echo speedIdx is <speedIdx> >> <resultLog> 2>&1
 
 
 [If] <hasNvidia> [==] 1
-    [Exec] <RR_APP>rrCompress  -d -7z <binRoot>/vray.01.7z <LocalTemp>
+    [Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/vray.01.7z <LocalTemp>
+    [If] <rrExeOS>  [!=] win
+        [Exec] chmod a+rw -R <LocalTemp>
+    [EndIf]    
+    
 
     [If] <rrExeOS>  [==] win
         #we have to do this to be able to use the Intel Performance Cores on Windows 10 for rendering
@@ -394,65 +397,74 @@ echo speedIdx is <speedIdx> >> <resultLog> 2>&1
 
 
     echo ###########################################################################
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 6/<testCount> VRay... 
     echo ###########################################################################
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime] >> <resultLog> 2>&1
+    echo [CurrentTime] >> <resultLog> 2>&1
     echo gpu 6/<testCount> VRay... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<LocalTemp>/vray/vray_test_CUDA.allos"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "VRayGpu_ver=V-Ray Benchmark;;[" "VRayGpu,Number=V-Ray GPU score:;;vpaths"  "VRayGpu_dev=[1]:;;"  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<LocalTemp>/vray/vray_test_CUDA.allos"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "VRayGpu_ver=V-Ray Benchmark;;[" "VRayGpu,Number=V-Ray GPU score:;;vpaths"  "VRayGpu_dev=[1]:;;"  >> <resultLog> 2>&1
 
 
     echo ###########################################################################
-    echo [EchoCurrentTime]
+    echo [CurrentTime]
     echo gpu 7/<testCount> VRay... >> <resultLog> 2>&1
     echo ###########################################################################
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    echo [EchoCurrentTime] >> <resultLog> 2>&1
+    echo [CurrentTime] >> <resultLog> 2>&1
     echo gpu 7/<testCount> VRay... >> <resultLog> 2>&1
     echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-    [Exec] "<RR_APP>rrParseOutput" "<LocalTemp>/vray/vray_test_RTX.allos"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "VRayGpuR,Number=V-Ray GPU score:;;vpaths" "VRayGpuR_dev=[0]:;;"  >> <resultLog> 2>&1
+    [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<LocalTemp>/vray/vray_test_RTX.allos"   table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "VRayGpuR,Number=V-Ray GPU score:;;vpaths" "VRayGpuR_dev=[0]:;;"  >> <resultLog> 2>&1
 [EndIf]
 
 
-[If] <hasNvidia> [==] 1
-#!!!!!!!!! AS THERE IS NO REDSHIF DEMO VERSION ANY MORE !!!!!!!!!
-# 3.0.0 does not know Geforce 3000, latest 3.0.x opens maxon app
-#May only be called if Redshift is already licensed on all machines
-        
+HasMaxonLicense= FALSE
+[Exists] "c:\Program Files\Maxon\Tools\mx1.exe"
+    HasMaxonLicense=TRUE
+[EndIf]
+
+
+[If] <HasMaxonLicense> [==] TRUE
+
     [If] <hasNvidia> [==] 1
-        echo ###########################################################################
-        echo [EchoCurrentTime]
-        echo 8/ <testCount> Redshift... 
-        echo ###########################################################################
-        echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        echo [EchoCurrentTime] >> <resultLog> 2>&1
-        echo 8/ <testCount> Redshift... >> <resultLog> 2>&1
-        echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        [Exec] <RR_APP>rrCompress  -d -7z <binRoot>/Redshift.01.7z <LocalTemp>
-        [Exec] <RR_APP>rrCompress  -d -7z <dataDir>/RedshiftBenchmarkScenes.01.7z <dataDir>
-        REDSHIFT_COREDATAPATH= <LocalTemp>/Redshift
-        REDSHIFT_LICENSEPATH= <LocalTemp>/Redshift
-        [Exec] "<RR_APP>rrParseOutput" "<LocalTemp>/Redshift/bin/redshiftBenchmark   <dataDir>/RedshiftBenchmarkScenes/Vultures.rs -gpu 0" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "All_GPUs=GPU(s):;;" "Redshift=[ExecutionTimeSec_Invert]" "Redshift_Time=Time:;;" "Redshift_avCPU=[AvrgCPU]" >> <resultLog> 2>&1
+    #!!!!!!!!! AS THERE IS NO REDSHIF DEMO VERSION ANY MORE !!!!!!!!!
+    # 3.0.0 does not know Geforce 3000, latest 3.0.x opens maxon app
+    #May only be called if Redshift is already licensed on all machines
+            
+        [If] <hasNvidia> [==] 1
+            echo ###########################################################################
+            echo [CurrentTime]
+            echo 8/ <testCount> Redshift... 
+            echo ###########################################################################
+            echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
+            echo [CurrentTime] >> <resultLog> 2>&1
+            echo 8/ <testCount> Redshift... >> <resultLog> 2>&1
+            echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
+            [Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <binRoot>/Redshift.01.7z <LocalTemp>
+            [Exec] <MacAppBundle "<rrBin>rrCompress">   -d -7z <dataDir>/RedshiftBenchmarkScenes.01.7z <dataDir>
+            [If] <rrExeOS>  [!=] win
+                [Exec] chmod a+rw -R <LocalTemp>
+            [EndIf]    
+            
+            REDSHIFT_COREDATAPATH= <LocalTemp>/Redshift
+            REDSHIFT_LICENSEPATH= <LocalTemp>/Redshift
+            [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<LocalTemp>/Redshift/bin/redshiftBenchmark   <dataDir>/RedshiftBenchmarkScenes/Vultures.rs -gpu 0" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "All_GPUs=GPU(s):;;" "Redshift=[ExecutionTimeSec_Invert]" "Redshift_Time=Time:;;" "Redshift_Ver=version;;)" >> <resultLog> 2>&1
 
 
-        echo ###########################################################################
-        echo [EchoCurrentTime]
-        echo 9/ <testCount> Redshift no RTX... 
-        echo ###########################################################################
-        echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        echo [EchoCurrentTime] >> <resultLog> 2>&1
-        echo 9/ <testCount> Redshift no RTX... >> <resultLog> 2>&1
-        echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
-        [Exec] <RR_APP>rrCompress  -d -7z <binRoot>/Redshift.01.7z <LocalTemp>
-        [Exec] <RR_APP>rrCompress  -d -7z <dataDir>/RedshiftBenchmarkScenes.01.7z <dataDir>
-        REDSHIFT_COREDATAPATH= <LocalTemp>/Redshift
-        REDSHIFT_LICENSEPATH= <LocalTemp>/Redshift
-        [Exec] "<RR_APP>rrParseOutput" "<LocalTemp>/Redshift/bin/redshiftBenchmark   <dataDir>/RedshiftBenchmarkScenes/Vultures.rs -gpu 0 -nortx" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "RedshiftNrt=[ExecutionTimeSec_Invert]" "RedshiftNrt_Time=Time:;;" "RedshiftNrt_avCPU=[AvrgCPU]" >> <resultLog> 2>&1
+            echo ###########################################################################
+            echo [CurrentTime]
+            echo 9/ <testCount> Redshift no RTX... 
+            echo ###########################################################################
+            echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
+            echo [CurrentTime] >> <resultLog> 2>&1
+            echo 9/ <testCount> Redshift no RTX... >> <resultLog> 2>&1
+            echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
+            [Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<LocalTemp>/Redshift/bin/redshiftBenchmark   <dataDir>/RedshiftBenchmarkScenes/Vultures.rs -gpu 0 -nortx" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "RedshiftNrt=[ExecutionTimeSec_Invert]" "RedshiftNrt_Time=Time:;;" "RedshiftNrt_avCPU=[AvrgCPU]" >> <resultLog> 2>&1
+        [EndIf]
     [EndIf]
 [EndIf]
-
+    
 [If] <CleanUp>  [==] TRUE
     [DelFolder]  <LocalTemp>/redshift
 [EndIf]
@@ -464,15 +476,19 @@ echo ###########################################################################
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 echo --------------------------------------------------------------------------- >> <resultLog> 2>&1
 
-[Exec] "<RR_APP>rrParseOutput" "<RR_APP>rrTest_TerminalTimer <startTime1> <startTime2> <startTime3> <startTime4>" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "RunTimeG=Difference:;;" "RunTimeGSec,Number=Difference seconds:;;"  >> <resultLog> 2>&1
+[Exec] <MacAppBundle "<rrBin>rrParseOutput"> "<rrBin>rrTest_TerminalTimer <startTime1> <startTime2> <startTime3> <startTime4>" table "<resultCSV>" -showCmdOutput -csv_EN -ErrorLogfile  "<resultErrorLog>" -showTerminal "Workstation,Unique=<HostName>" "RunTimeG=Difference:;;" "RunTimeGSec,Number=Difference seconds:;;"  >> <resultLog> 2>&1
 
 echo cleaning up...
 
 [If] <CleanUp>  [==] TRUE
-    [DelFolder]  <dataDir>
-    [DelFolder]  <tempOut>
+    echo cleaning up...
     [DelFolder]  <LocalTemp>
+[Else]    
+    [If] <rrExeOS>  [!=] win
+        [Exec] chmod a+rw -R <LocalTemp>
+    [EndIf]
 [EndIf]
+
 
 echo ------------------------- DONE --------------------------------   >> <resultLog> 2>&1
 echo ------------------------- DONE --------------------------------   >> <resultLog> 2>&1
